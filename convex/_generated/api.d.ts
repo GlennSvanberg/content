@@ -8,7 +8,11 @@
  * @module
  */
 
-import type * as tasks from "../tasks.js";
+import type * as artifacts from "../artifacts.js";
+import type * as builds from "../builds.js";
+import type * as contextBriefs from "../contextBriefs.js";
+import type * as contexts from "../contexts.js";
+import type * as threads from "../threads.js";
 
 import type {
   ApiFromModules,
@@ -17,7 +21,11 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
-  tasks: typeof tasks;
+  artifacts: typeof artifacts;
+  builds: typeof builds;
+  contextBriefs: typeof contextBriefs;
+  contexts: typeof contexts;
+  threads: typeof threads;
 }>;
 
 /**
