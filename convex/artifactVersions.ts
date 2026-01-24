@@ -21,3 +21,18 @@ export const listByArtifact = query({
       .collect()
   },
 })
+
+export const getById = query({
+  args: {
+    versionId: v.id('artifactVersions'),
+  },
+  handler: async (ctx, args) => {
+    const userId = getUserId()
+    const version = await ctx.db.get(args.versionId)
+    if (!version || version.userId !== userId) {
+      return null
+    }
+
+    return version
+  },
+})

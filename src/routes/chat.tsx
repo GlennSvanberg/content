@@ -162,8 +162,8 @@ function ChatPage() {
     enabled: Boolean(selectedThreadId),
   })
 
-  const { data: frozenBrief } = useQuery({
-    ...convexQuery(api.contextBriefs.getLatestFrozen, {
+  const { data: latestBrief } = useQuery({
+    ...convexQuery(api.contextBriefs.getLatestByThread, {
       threadId: selectedThreadId as Id<'threads'>,
     }),
     enabled: Boolean(selectedThreadId),
@@ -238,20 +238,17 @@ function ChatPage() {
 
   const createThread = useConvexMutation(api.threads.create)
   const upsertDraft = useConvexMutation(api.contextBriefs.upsertDraft)
-  const freezeDraft = useConvexMutation(api.contextBriefs.freezeDraft)
   const sendMessage = useConvexMutation(api.messages.send)
   const upsertArtifact = useConvexMutation(api.artifacts.upsertByPath)
 
   const canCreateThread = Boolean(selectedContextId)
   const canEditBrief = Boolean(selectedThreadId)
-  const canFreeze =
-    canEditBrief && Boolean(draftBrief && draftBrief.content.trim())
   const latestRun = runs.length > 0 ? runs[0] : null
 
-  const frozenTimestamp = useMemo(() => {
-    if (!frozenBrief) return null
-    return new Date(frozenBrief.createdAt).toLocaleString()
-  }, [frozenBrief])
+  const latestBriefTimestamp = useMemo(() => {
+    if (!latestBrief) return null
+    return new Date(latestBrief.createdAt).toLocaleString()
+  }, [latestBrief])
 
   const canSendMessage =
     Boolean(selectedContextId && selectedThreadId) &&
@@ -767,8 +764,8 @@ function ChatPage() {
                 New chat
               </button>
               <div className="flex items-center gap-2 text-xs text-slate-400 sm:ml-auto">
-                <span>Frozen: {frozenBrief ? 'Ready' : 'Not yet'}</span>
-                {frozenTimestamp && <span>{frozenTimestamp}</span>}
+                <span>Brief: {latestBrief ? 'Ready' : 'Not yet'}</span>
+                {latestBriefTimestamp && <span>{latestBriefTimestamp}</span>}
               </div>
               {threadsFetching && (
                 <span className="text-xs text-slate-500">Refreshing...</span>
@@ -955,19 +952,6 @@ function ChatPage() {
                     }}
                   >
                     Save Brief
-                  </button>
-                  <button
-                    className="rounded-full bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-slate-700"
-                    disabled={!canFreeze}
-                    onClick={async () => {
-                      if (!selectedContextId || !selectedThreadId) return
-                      await freezeDraft({
-                        contextId: selectedContextId,
-                        threadId: selectedThreadId,
-                      })
-                    }}
-                  >
-                    Freeze Snapshot
                   </button>
                   <button
                     className="rounded-full border border-slate-700 px-3 py-1.5 text-xs text-slate-200 hover:border-slate-500 disabled:cursor-not-allowed disabled:opacity-50"

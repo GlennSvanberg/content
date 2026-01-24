@@ -1,5 +1,5 @@
 import { convexQuery } from '@convex-dev/react-query'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import ReactMarkdown from 'react-markdown'
 import { useEffect, useMemo, useState } from 'react'
@@ -81,6 +81,26 @@ function MessageViewer() {
     enabled: Boolean(artifact?.artifactId),
   })
 
+  const variantsQuery = useMemo(
+    () =>
+      convexQuery(api.variants.listBySourceWithLatest, {
+        sourceArtifactId: (artifact?.artifactId ?? '') as Id<'artifacts'>,
+      }),
+    [artifact?.artifactId],
+  )
+
+  const { data: variants = [] } = useQuery({
+    ...variantsQuery,
+    enabled: Boolean(artifact?.artifactId),
+  })
+
+  const { data: comments = [] } = useQuery({
+    ...convexQuery(api.comments.listByVersion, {
+      versionId: (selectedVersionId ?? '') as Id<'artifactVersions'>,
+    }),
+    enabled: Boolean(selectedVersionId),
+  })
+
   const sortedVersions = useMemo(() => {
     return [...versions].sort((a, b) => b.createdAt - a.createdAt)
   }, [versions])
@@ -103,6 +123,12 @@ function MessageViewer() {
     return new Date(artifact.updatedAt).toLocaleString()
   }, [artifact])
 
+  const queryClient = useQueryClient()
+  const [selectedChannel, setSelectedChannel] = useState('Slack')
+  const [isGenerating, setIsGenerating] = useState(false)
+  const [generateError, setGenerateError] = useState<string | null>(null)
+  const [generateSuccess, setGenerateSuccess] = useState<string | null>(null)
+
   return (
     <main className="min-h-screen bg-slate-950 text-slate-100">
       <div className="mx-auto max-w-6xl px-4 py-10">
@@ -112,11 +138,11 @@ function MessageViewer() {
               Viewer
             </p>
             <h1 className="text-3xl font-semibold text-white">
-              Canonical message viewer
+              Canonical message (source)
             </h1>
             <p className="mt-2 max-w-2xl text-slate-300">
-              Read the latest message, inspect earlier versions, and confirm
-              what is ready to distribute.
+              This is the source narrative used for distribution variants. Use
+              it to review the core message and check version history.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -201,6 +227,154 @@ function MessageViewer() {
                   No message built yet. Run a build from the frozen brief.
                 </p>
               )}
+            </div>
+            <div className="mt-6 rounded-xl border border-slate-800 bg-slate-950 p-4">
+              <div className="text-sm font-semibold text-white">
+                Review notes
+              </div>
+              <p className="mt-1 text-xs text-slate-500">
+                Notes captured for this version.
+              </p>
+              <div className="mt-4 space-y-3 text-sm text-slate-300">
+                {comments.length > 0 ? (
+                  comments.map((comment) => (
+                    <div
+                      key={comment._id}
+                      className="rounded-lg border border-slate-800 bg-slate-900/70 px-3 py-2"
+                    >
+                      <div className="text-xs text-slate-500">
+                        {new Date(comment.createdAt).toLocaleString()}
+                      </div>
+                      <p className="mt-1 text-sm text-slate-100">
+                        {comment.content}
+                      </p>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-xs text-slate-500">
+                    No notes for this version yet.
+                  </p>
+                )}
+              </div>
+            </div>
+            <div className="mt-6 rounded-xl border border-slate-800 bg-slate-950 p-4">
+              <div className="text-sm font-semibold text-white">
+                Distribution variants
+              </div>
+              <p className="mt-1 text-xs text-slate-500">
+                Generate channel-specific versions from the selected canonical
+                message.
+              </p>
+              <div className="mt-4 grid gap-3 sm:grid-cols-[1fr,auto] sm:items-end">
+                <div className="grid gap-2">
+                  <label className="text-xs uppercase tracking-[0.2em] text-slate-500">
+                    Channel
+                  </label>
+                  <select
+                    className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+                    value={selectedChannel}
+                    onChange={(event) => setSelectedChannel(event.target.value)}
+                    disabled={!selectedVersionId || isGenerating}
+                  >
+                    <option value="Slack">Slack</option>
+                    <option value="Email">Email</option>
+                    <option value="LinkedIn">LinkedIn</option>
+                    <option value="Blog">Blog</option>
+                  </select>
+                </div>
+                <button
+                  className="h-10 rounded-lg bg-cyan-600 px-4 text-xs font-semibold text-white transition hover:bg-cyan-500 disabled:cursor-not-allowed disabled:bg-slate-700"
+                  disabled={!selectedVersionId || !artifact || isGenerating}
+                  onClick={async () => {
+                    if (!selectedContextId || !artifact || !selectedVersionId) {
+                      return
+                    }
+                    setIsGenerating(true)
+                    setGenerateError(null)
+                    setGenerateSuccess(null)
+                    try {
+                      const response = await fetch('/api/distribute', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                          contextId: selectedContextId,
+                          sourceArtifactId: artifact.artifactId,
+                          sourceVersionId: selectedVersionId,
+                          channel: selectedChannel,
+                        }),
+                      })
+                      if (!response.ok) {
+                        const text = await response.text().catch(() => '')
+                        throw new Error(text || 'Unable to generate variant.')
+                      }
+                      await response.json()
+                      await queryClient.invalidateQueries({
+                        queryKey: variantsQuery.queryKey,
+                      })
+                      setGenerateSuccess(`${selectedChannel} variant updated.`)
+                    } catch (error) {
+                      const message =
+                        error instanceof Error
+                          ? error.message
+                          : 'Unable to generate variant.'
+                      setGenerateError(message)
+                    } finally {
+                      setIsGenerating(false)
+                    }
+                  }}
+                >
+                  {isGenerating ? 'Generating...' : 'Generate variant'}
+                </button>
+              </div>
+              {generateError && (
+                <p className="mt-2 text-xs text-rose-300">{generateError}</p>
+              )}
+              {generateSuccess && (
+                <p className="mt-2 text-xs text-emerald-300">
+                  {generateSuccess}
+                </p>
+              )}
+              <div className="mt-6 grid gap-4">
+                {variants.length > 0 ? (
+                  variants.map((variant) => (
+                    <div
+                      key={variant.artifactId}
+                      className="rounded-xl border border-slate-800 bg-slate-900/60 p-4"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <div className="text-xs uppercase tracking-[0.2em] text-slate-500">
+                            {variant.channel ?? 'Variant'}
+                          </div>
+                          <div className="mt-1 text-xs text-slate-400">
+                            {variant.updatedAt
+                              ? new Date(variant.updatedAt).toLocaleString()
+                              : 'No updates yet'}
+                          </div>
+                        </div>
+                        <div className="text-xs text-slate-500">
+                          {variant.path}
+                        </div>
+                      </div>
+                      <div className="mt-3 rounded-lg border border-slate-800 bg-slate-950 p-3 text-sm text-slate-100">
+                        {variant.content ? (
+                          <ReactMarkdown components={markdownComponents}>
+                            {variant.content}
+                          </ReactMarkdown>
+                        ) : (
+                          <p className="text-slate-500">
+                            No content yet. Generate a variant to populate it.
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-xs text-slate-500">
+                    No variants yet. Generate one to start distribution.
+                  </p>
+                )}
+              </div>
             </div>
           </div>
         </section>

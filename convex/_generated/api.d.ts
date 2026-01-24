@@ -11,6 +11,7 @@
 import type * as artifactVersions from "../artifactVersions.js";
 import type * as artifacts from "../artifacts.js";
 import type * as builds from "../builds.js";
+import type * as comments from "../comments.js";
 import type * as contextBriefs from "../contextBriefs.js";
 import type * as contexts from "../contexts.js";
 import type * as http from "../http.js";
@@ -18,6 +19,7 @@ import type * as lib_identity from "../lib/identity.js";
 import type * as messages from "../messages.js";
 import type * as migrations from "../migrations.js";
 import type * as threads from "../threads.js";
+import type * as variants from "../variants.js";
 
 import type {
   ApiFromModules,
@@ -29,6 +31,7 @@ declare const fullApi: ApiFromModules<{
   artifactVersions: typeof artifactVersions;
   artifacts: typeof artifacts;
   builds: typeof builds;
+  comments: typeof comments;
   contextBriefs: typeof contextBriefs;
   contexts: typeof contexts;
   http: typeof http;
@@ -36,6 +39,7 @@ declare const fullApi: ApiFromModules<{
   messages: typeof messages;
   migrations: typeof migrations;
   threads: typeof threads;
+  variants: typeof variants;
 }>;
 
 /**

@@ -135,6 +135,95 @@ function ContextLanding() {
               </div>
             </div>
           </section>
+
+          <section className="grid gap-6 lg:grid-cols-[1.4fr,1.6fr]">
+            <div className="rounded-3xl border border-slate-800 bg-slate-900/70 p-6 shadow-xl">
+              <p className="text-xs uppercase tracking-[0.3em] text-slate-500">
+                How it works
+              </p>
+              <h2 className="mt-3 text-2xl font-semibold text-white">
+                The flow from idea to artifact
+              </h2>
+              <p className="mt-3 text-sm text-slate-300">
+                Contexts keep projects separate. Threads capture conversations.
+                Briefs summarize the signal. Build turns selected threads into
+                publishable artifacts.
+              </p>
+              <ol className="mt-6 grid gap-3 text-sm text-slate-200">
+                <li className="rounded-2xl border border-slate-800 bg-slate-950 px-4 py-3">
+                  <div className="text-xs uppercase tracking-[0.3em] text-slate-500">
+                    01 Context
+                  </div>
+                  <p className="mt-2 text-sm text-slate-300">
+                    Create a context to scope your work.
+                  </p>
+                </li>
+                <li className="rounded-2xl border border-slate-800 bg-slate-950 px-4 py-3">
+                  <div className="text-xs uppercase tracking-[0.3em] text-slate-500">
+                    02 Chat
+                  </div>
+                  <p className="mt-2 text-sm text-slate-300">
+                    Start threads and capture insights.
+                  </p>
+                </li>
+                <li className="rounded-2xl border border-slate-800 bg-slate-950 px-4 py-3">
+                  <div className="text-xs uppercase tracking-[0.3em] text-slate-500">
+                    03 Brief
+                  </div>
+                  <p className="mt-2 text-sm text-slate-300">
+                    Draft a brief to anchor the build.
+                  </p>
+                </li>
+                <li className="rounded-2xl border border-slate-800 bg-slate-950 px-4 py-3">
+                  <div className="text-xs uppercase tracking-[0.3em] text-slate-500">
+                    04 Build
+                  </div>
+                  <p className="mt-2 text-sm text-slate-300">
+                    Generate artifacts like tweets, posts, articles, and
+                    podcast outlines.
+                  </p>
+                </li>
+              </ol>
+            </div>
+
+            <div className="rounded-3xl border border-amber-400/20 bg-gradient-to-br from-amber-400/10 via-slate-950/60 to-cyan-500/10 p-6 shadow-xl">
+              <p className="text-xs uppercase tracking-[0.3em] text-amber-200">
+                Canonical source
+              </p>
+              <h2 className="mt-3 text-2xl font-semibold text-white">
+                One narrative, many formats
+              </h2>
+              <p className="mt-3 text-sm text-slate-300">
+                The canonical message is the source narrative used to create
+                distribution variants later. It keeps everything aligned while
+                you adapt to each channel.
+              </p>
+              <div className="mt-6 rounded-2xl border border-amber-300/30 bg-slate-950/70 p-4 text-sm text-slate-200">
+                <div className="text-xs uppercase tracking-[0.3em] text-amber-300">
+                  Available now
+                </div>
+                <ul className="mt-3 space-y-2 text-sm text-slate-300">
+                  <li>Threads + briefs for fast context capture</li>
+                  <li>Build artifacts from any selected threads</li>
+                  <li>Review versions and comments per artifact</li>
+                </ul>
+              </div>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <Link
+                  to="/chat"
+                  className="rounded-full border border-amber-300/40 px-5 py-2 text-xs font-semibold text-amber-200 transition hover:border-amber-300 hover:text-amber-100"
+                >
+                  Start chatting
+                </Link>
+                <Link
+                  to="/build"
+                  className="rounded-full bg-cyan-600 px-5 py-2 text-xs font-semibold text-white transition hover:bg-cyan-500"
+                >
+                  Go to build
+                </Link>
+              </div>
+            </div>
+          </section>
         </div>
       </div>
     </main>

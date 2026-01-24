@@ -4,9 +4,12 @@ import { getUserId } from './lib/identity'
 
 export const listByContext = query({
   args: {
-    contextId: v.id('contexts'),
+    contextId: v.union(v.id('contexts'), v.null()),
   },
   handler: async (ctx, args) => {
+    if (!args.contextId) {
+      return []
+    }
     const userId = getUserId()
     const context = await ctx.db.get(args.contextId)
     if (!context || context.userId !== userId) {
