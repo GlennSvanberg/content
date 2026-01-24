@@ -10,8 +10,11 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as MessageRouteImport } from './routes/message'
+import { Route as ChatRouteImport } from './routes/chat'
 import { Route as BuildRouteImport } from './routes/build'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ArtifactsTypeRouteImport } from './routes/artifacts/$type'
+import { Route as ApiDistributeRouteImport } from './routes/api/distribute'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ApiBuildRouteImport } from './routes/api/build'
 import { Route as DemoStartServerFuncsRouteImport } from './routes/demo/start.server-funcs'
@@ -27,6 +30,11 @@ const MessageRoute = MessageRouteImport.update({
   path: '/message',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ChatRoute = ChatRouteImport.update({
+  id: '/chat',
+  path: '/chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BuildRoute = BuildRouteImport.update({
   id: '/build',
   path: '/build',
@@ -35,6 +43,16 @@ const BuildRoute = BuildRouteImport.update({
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ArtifactsTypeRoute = ArtifactsTypeRouteImport.update({
+  id: '/artifacts/$type',
+  path: '/artifacts/$type',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiDistributeRoute = ApiDistributeRouteImport.update({
+  id: '/api/distribute',
+  path: '/api/distribute',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiChatRoute = ApiChatRouteImport.update({
@@ -86,9 +104,12 @@ const DemoStartSsrDataOnlyRoute = DemoStartSsrDataOnlyRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/build': typeof BuildRoute
+  '/chat': typeof ChatRoute
   '/message': typeof MessageRoute
   '/api/build': typeof ApiBuildRoute
   '/api/chat': typeof ApiChatRoute
+  '/api/distribute': typeof ApiDistributeRoute
+  '/artifacts/$type': typeof ArtifactsTypeRoute
   '/demo/api/names': typeof DemoApiNamesRoute
   '/demo/start/api-request': typeof DemoStartApiRequestRoute
   '/demo/start/server-funcs': typeof DemoStartServerFuncsRoute
@@ -100,9 +121,12 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/build': typeof BuildRoute
+  '/chat': typeof ChatRoute
   '/message': typeof MessageRoute
   '/api/build': typeof ApiBuildRoute
   '/api/chat': typeof ApiChatRoute
+  '/api/distribute': typeof ApiDistributeRoute
+  '/artifacts/$type': typeof ArtifactsTypeRoute
   '/demo/api/names': typeof DemoApiNamesRoute
   '/demo/start/api-request': typeof DemoStartApiRequestRoute
   '/demo/start/server-funcs': typeof DemoStartServerFuncsRoute
@@ -115,9 +139,12 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/build': typeof BuildRoute
+  '/chat': typeof ChatRoute
   '/message': typeof MessageRoute
   '/api/build': typeof ApiBuildRoute
   '/api/chat': typeof ApiChatRoute
+  '/api/distribute': typeof ApiDistributeRoute
+  '/artifacts/$type': typeof ArtifactsTypeRoute
   '/demo/api/names': typeof DemoApiNamesRoute
   '/demo/start/api-request': typeof DemoStartApiRequestRoute
   '/demo/start/server-funcs': typeof DemoStartServerFuncsRoute
@@ -131,9 +158,12 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/build'
+    | '/chat'
     | '/message'
     | '/api/build'
     | '/api/chat'
+    | '/api/distribute'
+    | '/artifacts/$type'
     | '/demo/api/names'
     | '/demo/start/api-request'
     | '/demo/start/server-funcs'
@@ -145,9 +175,12 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/build'
+    | '/chat'
     | '/message'
     | '/api/build'
     | '/api/chat'
+    | '/api/distribute'
+    | '/artifacts/$type'
     | '/demo/api/names'
     | '/demo/start/api-request'
     | '/demo/start/server-funcs'
@@ -159,9 +192,12 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/build'
+    | '/chat'
     | '/message'
     | '/api/build'
     | '/api/chat'
+    | '/api/distribute'
+    | '/artifacts/$type'
     | '/demo/api/names'
     | '/demo/start/api-request'
     | '/demo/start/server-funcs'
@@ -174,9 +210,12 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BuildRoute: typeof BuildRoute
+  ChatRoute: typeof ChatRoute
   MessageRoute: typeof MessageRoute
   ApiBuildRoute: typeof ApiBuildRoute
   ApiChatRoute: typeof ApiChatRoute
+  ApiDistributeRoute: typeof ApiDistributeRoute
+  ArtifactsTypeRoute: typeof ArtifactsTypeRoute
   DemoApiNamesRoute: typeof DemoApiNamesRoute
   DemoStartApiRequestRoute: typeof DemoStartApiRequestRoute
   DemoStartServerFuncsRoute: typeof DemoStartServerFuncsRoute
@@ -195,6 +234,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MessageRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/chat': {
+      id: '/chat'
+      path: '/chat'
+      fullPath: '/chat'
+      preLoaderRoute: typeof ChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/build': {
       id: '/build'
       path: '/build'
@@ -207,6 +253,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/artifacts/$type': {
+      id: '/artifacts/$type'
+      path: '/artifacts/$type'
+      fullPath: '/artifacts/$type'
+      preLoaderRoute: typeof ArtifactsTypeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/distribute': {
+      id: '/api/distribute'
+      path: '/api/distribute'
+      fullPath: '/api/distribute'
+      preLoaderRoute: typeof ApiDistributeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/chat': {
@@ -278,9 +338,12 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BuildRoute: BuildRoute,
+  ChatRoute: ChatRoute,
   MessageRoute: MessageRoute,
   ApiBuildRoute: ApiBuildRoute,
   ApiChatRoute: ApiChatRoute,
+  ApiDistributeRoute: ApiDistributeRoute,
+  ArtifactsTypeRoute: ArtifactsTypeRoute,
   DemoApiNamesRoute: DemoApiNamesRoute,
   DemoStartApiRequestRoute: DemoStartApiRequestRoute,
   DemoStartServerFuncsRoute: DemoStartServerFuncsRoute,

@@ -22,11 +22,6 @@ type ToolCall = {
   arguments: string
 }
 
-type ChatResponse = {
-  reply: string
-  toolCalls: Array<ToolCall>
-}
-
 const getConvexUrl = () =>
   process.env.VITE_CONVEX_URL ?? process.env.CONVEX_URL ?? ''
 
@@ -56,61 +51,11 @@ const buildSystemPrompt = (brief?: string, draft?: string) => {
   return base.join('\n')
 }
 
-const parseResponse = (payload: any): ChatResponse => {
-  const reply = typeof payload.output_text === 'string' ? payload.output_text : ''
-  const toolCalls: Array<ToolCall> = []
-
-  const outputs = Array.isArray(payload.output) ? payload.output : []
-  for (const item of outputs) {
-    if (item?.type === 'function_call' && item.name && item.arguments) {
-      toolCalls.push({ name: item.name, arguments: item.arguments })
-    }
-    if (item?.type === 'message' && Array.isArray(item.content)) {
-      for (const content of item.content) {
-        if (content?.type === 'output_text' && typeof content.text === 'string') {
-          return { reply: content.text, toolCalls }
-        }
-      }
-    }
-  }
-
-  return { reply, toolCalls }
-}
-
-const encodeLine = (payload: object) => `${JSON.stringify(payload)}\n`
-
-const collectToolCalls = (payload: any) => {
-  const toolCalls: Array<ToolCall> = []
-  const outputs = Array.isArray(payload?.output) ? payload.output : []
-  for (const item of outputs) {
-    if (item?.type === 'function_call' && item.name && item.arguments) {
-      toolCalls.push({ name: item.name, arguments: item.arguments })
-    }
-  }
-  return toolCalls
-}
-
-const collectOutputText = (payload: any) => {
-  if (typeof payload?.output_text === 'string') {
-    return payload.output_text
-  }
-  const outputs = Array.isArray(payload?.output) ? payload.output : []
-  for (const item of outputs) {
-    if (item?.type === 'message' && Array.isArray(item.content)) {
-      for (const content of item.content) {
-        if (content?.type === 'output_text' && typeof content.text === 'string') {
-          return content.text
-        }
-      }
-    }
-  }
-  return ''
-}
-
 export const Route = createFileRoute('/api/chat')({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        console.info('[api/chat] POST request received.')
         const convexUrl = getConvexUrl()
         if (!convexUrl) {
           console.error('[api/chat] Missing Convex URL (VITE_CONVEX_URL / CONVEX_URL).')
@@ -125,7 +70,13 @@ export const Route = createFileRoute('/api/chat')({
 
         const model = getOpenAiModel()
 
-        const payload = (await request.json()) as Partial<ChatRequest>
+        let payload: Partial<ChatRequest>
+        try {
+          payload = (await request.json()) as Partial<ChatRequest>
+        } catch (error) {
+          console.error('[api/chat] Invalid JSON body.', error)
+          return json({ error: 'Invalid JSON body.' }, { status: 400 })
+        }
         if (!payload.contextId || !payload.threadId || !payload.message) {
           return json(
             { error: 'contextId, threadId, and message are required.' },
@@ -155,20 +106,15 @@ export const Route = createFileRoute('/api/chat')({
         const input = [
           {
             role: 'system',
-            content: [
-              {
-                type: 'input_text',
-                text: buildSystemPrompt(payload.brief, payload.draft),
-              },
-            ],
+            content: buildSystemPrompt(payload.brief, payload.draft),
           },
           ...history.map((message) => ({
             role: message.role,
-            content: [{ type: 'input_text', text: message.content }],
+            content: message.content,
           })),
           {
             role: 'user',
-            content: [{ type: 'input_text', text: payload.message }],
+            content: payload.message,
           },
         ]
 
@@ -176,11 +122,13 @@ export const Route = createFileRoute('/api/chat')({
         try {
           const controller = new AbortController()
           const timeoutId = setTimeout(() => controller.abort(), OPENAI_TIMEOUT_MS)
+          console.info('[api/chat] OpenAI request starting.')
           response = await fetch('https://api.openai.com/v1/responses', {
             method: 'POST',
             headers: {
               Authorization: `Bearer ${apiKey}`,
               'Content-Type': 'application/json',
+              Accept: 'text/event-stream',
             },
             body: JSON.stringify({
               model,
@@ -252,181 +200,17 @@ export const Route = createFileRoute('/api/chat')({
             { status: 500 },
           )
         }
+        console.info('[api/chat] OpenAI response OK. Streaming.')
 
         if (!response.body) {
           return json({ error: 'OpenAI stream not available.' }, { status: 500 })
         }
-
-        const reader = response.body.getReader()
-        const decoder = new TextDecoder()
-        const encoder = new TextEncoder()
-        let buffer = ''
-        let fullReply = ''
-        let toolCalls: Array<ToolCall> = []
-        const toolCallMap = new Map<
-          string,
-          { id: string; name: string; arguments: string }
-        >()
-
-        const stream = new ReadableStream({
-          async pull(controller) {
-            let done: boolean
-            let value: Uint8Array | undefined
-            try {
-              const result = await reader.read()
-              done = result.done
-              value = result.value
-            } catch (error) {
-              const message =
-                error instanceof Error ? error.message : 'Unknown stream error.'
-              console.error('[api/chat] OpenAI stream read failed.', error)
-              controller.enqueue(
-                encoder.encode(
-                  encodeLine({
-                    type: 'error',
-                    error: `OpenAI stream failed: ${message}`,
-                  }),
-                ),
-              )
-              controller.enqueue(
-                encoder.encode(
-                  encodeLine({ type: 'done', reply: fullReply, toolCalls }),
-                ),
-              )
-              controller.close()
-              return
-            }
-            if (done) {
-              controller.enqueue(
-                encoder.encode(
-                  encodeLine({ type: 'done', reply: fullReply, toolCalls }),
-                ),
-              )
-              controller.close()
-              return
-            }
-
-            buffer += decoder.decode(value, { stream: true })
-            const lines = buffer.split('\n')
-            buffer = lines.pop() ?? ''
-
-            for (const raw of lines) {
-              const line = raw.trim()
-              if (!line.startsWith('data:')) continue
-              const payloadText = line.slice(5).trim()
-              if (!payloadText || payloadText === '[DONE]') continue
-
-              try {
-                const event = JSON.parse(payloadText)
-                const eventType = event?.type
-
-                if (eventType === 'response.output_text.delta') {
-                  const delta = event?.delta ?? ''
-                  if (delta) {
-                    fullReply += delta
-                    controller.enqueue(
-                      encoder.encode(encodeLine({ type: 'delta', text: delta })),
-                    )
-                  }
-                }
-
-                if (eventType === 'response.output_text.done') {
-                  if (typeof event?.text === 'string') {
-                    fullReply = event.text
-                  }
-                }
-
-                if (eventType === 'response.output_item.added') {
-                  const item = event?.item
-                  if (item?.type === 'function_call' && item.name) {
-                    const id = item.id ?? `tool-${event.output_index ?? '0'}`
-                    const args =
-                      typeof item.arguments === 'string' ? item.arguments : ''
-                    toolCallMap.set(id, {
-                      id,
-                      name: item.name,
-                      arguments: args,
-                    })
-                    controller.enqueue(
-                      encoder.encode(
-                        encodeLine({
-                          type: 'tool_call',
-                          status: 'started',
-                          id,
-                          name: item.name,
-                          arguments: args,
-                        }),
-                      ),
-                    )
-                  }
-                }
-
-                if (eventType === 'response.function_call_arguments.delta') {
-                  const id = event?.item_id ?? `tool-${event.output_index ?? '0'}`
-                  const delta = event?.delta ?? ''
-                  if (!delta) continue
-                  const existing = toolCallMap.get(id) ?? {
-                    id,
-                    name: event?.name ?? 'tool',
-                    arguments: '',
-                  }
-                  const nextArgs = `${existing.arguments}${delta}`
-                  toolCallMap.set(id, {
-                    ...existing,
-                    arguments: nextArgs,
-                  })
-                  controller.enqueue(
-                    encoder.encode(
-                      encodeLine({
-                        type: 'tool_call',
-                        status: 'delta',
-                        id,
-                        name: existing.name,
-                        arguments: nextArgs,
-                      }),
-                    ),
-                  )
-                }
-
-                if (eventType === 'response.function_call_arguments.done') {
-                  const item = event?.item
-                  const id =
-                    item?.id ?? event?.item_id ?? `tool-${event.output_index ?? '0'}`
-                  const name =
-                    item?.name ?? toolCallMap.get(id)?.name ?? 'tool'
-                  const args =
-                    item?.arguments ?? toolCallMap.get(id)?.arguments ?? ''
-                  toolCallMap.set(id, { id, name, arguments: args })
-                  controller.enqueue(
-                    encoder.encode(
-                      encodeLine({
-                        type: 'tool_call',
-                        status: 'done',
-                        id,
-                        name,
-                        arguments: args,
-                      }),
-                    ),
-                  )
-                }
-
-                if (eventType === 'response.completed') {
-                  if (!fullReply) {
-                    fullReply = collectOutputText(event?.response)
-                  }
-                  toolCalls = collectToolCalls(event?.response)
-                }
-              } catch {
-                continue
-              }
-            }
-          },
-        })
-
-        return new Response(stream, {
+        return new Response(response.body, {
           headers: {
-            'Content-Type': 'text/plain; charset=utf-8',
-            'Cache-Control': 'no-cache',
+            'Content-Type': 'text/event-stream; charset=utf-8',
+            'Cache-Control': 'no-cache, no-transform',
+            Connection: 'keep-alive',
+            'X-Accel-Buffering': 'no',
           },
         })
       },

@@ -2,7 +2,7 @@
 
 This project is large, so the goal is to build the **smallest end-to-end vertical slice** that proves the core loop from `docs/initial_plan.md`:
 
-- **Chat Mode -> (freeze) Context Brief -> Build Mode -> Review/iterate -> Distribute**
+- **Chat Mode -> Context Brief -> Build Mode -> Review/iterate -> Distribute**
 
 Keep the MVP selfish (one user) and the architecture generous (paths + versions + runs) so you can expand later without rewrites.
 
@@ -83,7 +83,7 @@ Build Mode takes the frozen brief and produces one or more artifacts via control
 ### Minimal Build Mode contract (MVP)
 
 **Input**
-- Frozen context brief snapshot
+- Latest context brief snapshot
 - Artifact request: `{ type, path }`
 
 **Output**

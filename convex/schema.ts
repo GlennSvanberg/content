@@ -40,19 +40,33 @@ export default defineSchema({
   artifacts: defineTable({
     userId: v.string(),
     contextId: v.id('contexts'),
-    type: v.literal('message'),
+    type: v.union(
+      v.literal('message'),
+      v.literal('variant'),
+      v.literal('tweet'),
+      v.literal('linkedinPost'),
+      v.literal('article'),
+      v.literal('podcast'),
+    ),
     path: v.string(),
+    channel: v.optional(v.string()),
+    sourceArtifactId: v.optional(v.id('artifacts')),
     latestVersionId: v.optional(v.id('artifactVersions')),
     createdAt: v.number(),
     updatedAt: v.number(),
   })
     .index('by_context_path', ['contextId', 'path'])
-    .index('by_user_context_path', ['userId', 'contextId', 'path']),
+    .index('by_user_context_path', ['userId', 'contextId', 'path'])
+    .index('by_context_type', ['contextId', 'type'])
+    .index('by_user_context_type', ['userId', 'contextId', 'type'])
+    .index('by_source_createdAt', ['sourceArtifactId', 'createdAt'])
+    .index('by_user_source_createdAt', ['userId', 'sourceArtifactId', 'createdAt']),
   artifactVersions: defineTable({
     userId: v.string(),
     artifactId: v.id('artifacts'),
     contextId: v.id('contexts'),
     runId: v.optional(v.id('runs')),
+    sourceVersionId: v.optional(v.id('artifactVersions')),
     content: v.string(),
     createdAt: v.number(),
   })
@@ -62,7 +76,18 @@ export default defineSchema({
     userId: v.string(),
     contextId: v.id('contexts'),
     threadId: v.id('threads'),
-    contextBriefId: v.id('contextBriefs'),
+    contextBriefId: v.optional(v.id('contextBriefs')),
+    threadIds: v.optional(v.array(v.id('threads'))),
+    contextBriefIds: v.optional(v.array(v.id('contextBriefs'))),
+    artifactType: v.optional(
+      v.union(
+        v.literal('message'),
+        v.literal('tweet'),
+        v.literal('linkedinPost'),
+        v.literal('article'),
+        v.literal('podcast'),
+      ),
+    ),
     status: v.union(
       v.literal('running'),
       v.literal('succeeded'),
@@ -89,4 +114,16 @@ export default defineSchema({
     .index('by_thread', ['threadId'])
     .index('by_thread_createdAt', ['threadId', 'createdAt'])
     .index('by_user_thread_createdAt', ['userId', 'threadId', 'createdAt']),
+  comments: defineTable({
+    userId: v.string(),
+    contextId: v.id('contexts'),
+    artifactId: v.id('artifacts'),
+    versionId: v.id('artifactVersions'),
+    content: v.string(),
+    createdAt: v.number(),
+  })
+    .index('by_version_createdAt', ['versionId', 'createdAt'])
+    .index('by_user_version_createdAt', ['userId', 'versionId', 'createdAt'])
+    .index('by_artifact_createdAt', ['artifactId', 'createdAt'])
+    .index('by_user_artifact_createdAt', ['userId', 'artifactId', 'createdAt']),
 })

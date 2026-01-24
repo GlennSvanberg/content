@@ -8,7 +8,16 @@ Short instructions for AI assistants working in this repo.
 - **Auth**: BetterAuth
 - **UI**: shadcn/ui components + Tailwind CSS
 - **UX requirement**: Site must be **mobile + desktop friendly** (responsive).
-- **OpenAI responses API** For AI capabilities we use OpenAI responses API
+- **OpenAI**: We use the **OpenAI Responses API**.
+
+## Architecture boundary (important)
+- **LLM orchestration lives in TanStack Start** (server routes under `src/routes/api/*`).
+  - Prompting, tool schemas, streaming, provider calls, auth checks, rate limiting.
+- **Convex is data-only**.
+  - Queries/mutations/actions for reading/writing app state (messages, briefs, artifacts, runs).
+  - **No OpenAI/LLM provider calls in `convex/**`.**
+
+See `docs/openai-migration-plan.md`.
 
 ## Source of truth
 - **What we’re building**: see `docs/initial_plan.md`
@@ -22,3 +31,4 @@ Short instructions for AI assistants working in this repo.
 ## Workflow rules
 - After each **bigger edit**, run the appropriate **lint checks**.
 - **Do not** start the dev server or run build jobs **unless explicitly asked**.
+- Ensure all interactive buttons show the pointer cursor on hover (use global CSS if needed).

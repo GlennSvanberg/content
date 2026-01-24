@@ -35,6 +35,21 @@ export const Route = createRootRouteWithContext<{
     ],
   }),
 
+  notFoundComponent: () => (
+    <main className="min-h-screen bg-slate-950 text-slate-100">
+      <div className="mx-auto flex max-w-3xl flex-col gap-3 px-6 py-16">
+        <p className="text-xs uppercase tracking-[0.3em] text-amber-200">
+          404
+        </p>
+        <h1 className="text-3xl font-semibold text-white">Page not found</h1>
+        <p className="text-sm text-slate-300">
+          The page you are looking for does not exist. Try heading back to the
+          contexts or chat view.
+        </p>
+      </div>
+    </main>
+  ),
+
   shellComponent: RootDocument,
 })
 
