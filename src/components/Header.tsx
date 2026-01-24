@@ -1,10 +1,13 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useRouterState } from '@tanstack/react-router'
+import { convexQuery } from '@convex-dev/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import {
   ChevronDown,
   ChevronRight,
   Eye,
   Hammer,
+  Layers,
   Menu,
   MessageSquare,
   Network,
@@ -12,12 +15,26 @@ import {
   StickyNote,
   X,
 } from 'lucide-react'
+import { api } from '../../convex/_generated/api'
+import type { Id } from '../../convex/_generated/dataModel'
 
 export default function Header() {
   const [isOpen, setIsOpen] = useState(false)
   const [groupedExpanded, setGroupedExpanded] = useState<
     Record<string, boolean>
   >({})
+  const location = useRouterState({ select: (state) => state.location })
+  const contextId =
+    typeof location.search.contextId === 'string'
+      ? (location.search.contextId as Id<'contexts'>)
+      : null
+  const isChatRoute = location.pathname.startsWith('/chat')
+  const { data: contexts = [] } = useQuery({
+    ...convexQuery(api.contexts.list, {}),
+    enabled: isChatRoute && Boolean(contextId),
+  })
+  const contextName =
+    contexts.find((context) => context._id === contextId)?.name ?? 'Context'
 
   return (
     <>
@@ -38,6 +55,19 @@ export default function Header() {
             />
           </Link>
         </h1>
+        {isChatRoute && (
+          <div className="ml-auto hidden items-center gap-3 text-xs text-slate-300 md:flex">
+            <span className="rounded-full border border-slate-800 bg-slate-900/60 px-3 py-1 text-slate-100">
+              {contextName}
+            </span>
+            <Link
+              to="/"
+              className="rounded-full border border-slate-700 px-3 py-1 text-xs text-slate-200 transition hover:border-slate-500"
+            >
+              Switch context
+            </Link>
+          </div>
+        )}
       </header>
 
       <aside
@@ -69,17 +99,30 @@ export default function Header() {
                 'mb-2 flex items-center gap-3 rounded-lg bg-cyan-600 p-3 transition-colors hover:bg-cyan-700',
             }}
           >
-            <MessageSquare size={20} />
-            <span className="font-medium">Chat Mode</span>
+            <Layers size={20} />
+            <span className="font-medium">Contexts</span>
           </Link>
 
           <Link
-            to="/build"
+            to="/chat"
             onClick={() => setIsOpen(false)}
             className="mb-2 flex items-center gap-3 rounded-lg p-3 transition-colors hover:bg-slate-800"
             activeProps={{
               className:
                 'mb-2 flex items-center gap-3 rounded-lg bg-cyan-600 p-3 transition-colors hover:bg-cyan-700',
+            }}
+          >
+            <MessageSquare size={20} />
+            <span className="font-medium">Chat</span>
+          </Link>
+
+          <Link
+            to="/build"
+            onClick={() => setIsOpen(false)}
+            className="mb-6 flex items-center gap-3 rounded-lg p-3 transition-colors hover:bg-slate-800"
+            activeProps={{
+              className:
+                'mb-6 flex items-center gap-3 rounded-lg bg-cyan-600 p-3 transition-colors hover:bg-cyan-700',
             }}
           >
             <Hammer size={20} />

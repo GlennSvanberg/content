@@ -197,12 +197,11 @@ function BuildMode() {
               <h2 className="text-lg font-semibold text-white">Frozen brief</h2>
               <div className="mt-4 rounded-xl border border-slate-800 bg-slate-950 p-4 text-sm text-slate-100">
                 {frozenBrief ? (
-                  <ReactMarkdown
-                    className="space-y-3"
-                    components={markdownComponents}
-                  >
-                    {frozenBrief.content}
-                  </ReactMarkdown>
+                  <div className="space-y-3">
+                    <ReactMarkdown components={markdownComponents}>
+                      {frozenBrief.content}
+                    </ReactMarkdown>
+                  </div>
                 ) : (
                   <p className="text-slate-500">
                     No frozen brief yet. Freeze a snapshot in Chat Mode.
@@ -268,12 +267,11 @@ function BuildMode() {
             </div>
             <div className="mt-4 min-h-[320px] rounded-xl border border-slate-800 bg-slate-950 p-4 text-sm text-slate-100">
               {artifact ? (
-                <ReactMarkdown
-                  className="space-y-3"
-                  components={markdownComponents}
-                >
-                  {artifact.content}
-                </ReactMarkdown>
+                <div className="space-y-3">
+                  <ReactMarkdown components={markdownComponents}>
+                    {artifact.content}
+                  </ReactMarkdown>
+                </div>
               ) : (
                 <p className="text-slate-500">
                   No draft yet. Build once you have a frozen brief.

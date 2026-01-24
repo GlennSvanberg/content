@@ -121,7 +121,7 @@ function MessageViewer() {
           </div>
           <div className="flex flex-wrap gap-2">
             <Link
-              to="/"
+              to="/chat"
               className="rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-100 transition hover:border-slate-500"
             >
               Back to Chat
@@ -191,12 +191,11 @@ function MessageViewer() {
             <h2 className="text-lg font-semibold text-white">Message</h2>
             <div className="mt-4 rounded-xl border border-slate-800 bg-slate-950 p-4 text-sm text-slate-100">
               {selectedVersion ? (
-                <ReactMarkdown
-                  className="space-y-3"
-                  components={markdownComponents}
-                >
-                  {selectedVersion.content}
-                </ReactMarkdown>
+                <div className="space-y-3">
+                  <ReactMarkdown components={markdownComponents}>
+                    {selectedVersion.content}
+                  </ReactMarkdown>
+                </div>
               ) : (
                 <p className="text-slate-500">
                   No message built yet. Run a build from the frozen brief.

@@ -13,6 +13,7 @@ import type * as artifacts from "../artifacts.js";
 import type * as builds from "../builds.js";
 import type * as contextBriefs from "../contextBriefs.js";
 import type * as contexts from "../contexts.js";
+import type * as http from "../http.js";
 import type * as lib_identity from "../lib/identity.js";
 import type * as messages from "../messages.js";
 import type * as migrations from "../migrations.js";
@@ -30,6 +31,7 @@ declare const fullApi: ApiFromModules<{
   builds: typeof builds;
   contextBriefs: typeof contextBriefs;
   contexts: typeof contexts;
+  http: typeof http;
   "lib/identity": typeof lib_identity;
   messages: typeof messages;
   migrations: typeof migrations;
