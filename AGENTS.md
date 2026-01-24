@@ -8,6 +8,7 @@ Short instructions for AI assistants working in this repo.
 - **Auth**: BetterAuth
 - **UI**: shadcn/ui components + Tailwind CSS
 - **UX requirement**: Site must be **mobile + desktop friendly** (responsive).
+- **OpenAI responses API** For AI capabilities we use OpenAI responses API
 
 ## Source of truth
 - **What we’re building**: see `docs/initial_plan.md`
@@ -21,4 +22,3 @@ Short instructions for AI assistants working in this repo.
 ## Workflow rules
 - After each **bigger edit**, run the appropriate **lint checks**.
 - **Do not** start the dev server or run build jobs **unless explicitly asked**.
-
