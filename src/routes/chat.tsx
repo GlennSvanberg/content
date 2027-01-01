@@ -361,7 +361,7 @@ function ChatPage() {
       }, ms)
     })
     try {
-      return (await Promise.race([promise, timeout])) as T
+      return await Promise.race([promise, timeout])
     } finally {
       if (timeoutId) clearTimeout(timeoutId)
     }

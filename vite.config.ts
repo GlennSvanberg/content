@@ -8,6 +8,10 @@ import viteTsConfigPaths from 'vite-tsconfig-paths'
 import { defineConfig } from 'vite'
 
 const config = defineConfig({
+  server: {
+    host: 'localhost',
+    allowedHosts: ['localhost'],
+  },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
